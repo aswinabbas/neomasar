@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import Link from 'next/link'
 import { ChevronLeft, Plus, Trash2, Check, Edit2, X } from 'lucide-react'
 import { useParams, useRouter } from 'next/navigation'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 
 interface ShoppingItem {
   id: string
@@ -29,6 +30,8 @@ interface ListData {
 const UNITS = ['Pcs', 'Kg', 'Liter', 'Botol', 'Box', 'Pak', 'Dozen', 'Lainnya']
 const CATEGORIES = [
   'Sembako',
+  'Sayur',
+  'Buah',
   'Makanan/Minuman',
   'Kebutuhan Rumah',
   'Perawatan/Kesehatan',
@@ -52,7 +55,7 @@ export default function EditListPage() {
   const [showAddModal, setShowAddModal] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [quickAddName, setQuickAddName] = useState('')
-  
+
   const [newItem, setNewItem] = useState({
     name: '',
     quantity: 1,
@@ -62,6 +65,8 @@ export default function EditListPage() {
     category: 'Sembako',
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [showConfirmModal, setShowConfirmModal] = useState(false)
 
   useEffect(() => {
     const saved = localStorage.getItem(`list-data-${listId}`)
@@ -134,13 +139,13 @@ export default function EditListPage() {
           items: listData.items.map(item =>
             item.id === editingId
               ? {
-                  ...item,
-                  name: newItem.name,
-                  quantity: newItem.quantity,
-                  unit: finalUnit,
-                  unitPrice: newItem.unitPrice,
-                  category: newItem.category,
-                }
+                ...item,
+                name: newItem.name,
+                quantity: newItem.quantity,
+                unit: finalUnit,
+                unitPrice: newItem.unitPrice,
+                category: newItem.category,
+              }
               : item
           ),
         }
@@ -213,8 +218,8 @@ export default function EditListPage() {
 
   const calculateTotal = () => {
     if (!listData) return 0
-    return listData.items.reduce((sum, item) => {
-      return sum + (item.quantity * item.unitPrice)
+    return listData.items.reduce((sum: number, item: ShoppingItem) => {
+      return sum + item.quantity * item.unitPrice
     }, 0)
   }
 
@@ -226,6 +231,8 @@ export default function EditListPage() {
       setErrors({ submit: 'Tambahkan minimal 1 item sebelum mengirim' })
       return
     }
+
+    setIsSubmitting(true)
 
     try {
       const dataToSubmit = {
@@ -251,8 +258,8 @@ export default function EditListPage() {
       const savedLists = localStorage.getItem('shoppingLists')
       const lists = savedLists ? JSON.parse(savedLists) : []
 
-      const purchasedCount = listData.items.filter(item => item.purchased).length
-      
+      const purchasedCount = listData.items.filter((item: ShoppingItem) => item.purchased).length
+
       const historyEntry = {
         id: listData.id,
         date: listData.date,
@@ -272,6 +279,8 @@ export default function EditListPage() {
     } catch (error) {
       console.error('Error submitting list:', error)
       setErrors({ submit: 'Gagal mengirim data. Silakan coba lagi.' })
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -394,13 +403,14 @@ export default function EditListPage() {
                     </label>
                     <Input
                       type="number"
-                      min="1"
-                      placeholder="1"
+                      min="0"
+                      step="0.01"
+                      placeholder="0.00"
                       value={newItem.quantity || ''}
                       onChange={(e) => {
                         setNewItem({
                           ...newItem,
-                          quantity: e.target.value ? parseInt(e.target.value) : 0,
+                          quantity: e.target.value ? parseFloat(e.target.value) : 0,
                         })
                       }}
                       className="bg-input border border-border text-foreground"
@@ -510,120 +520,121 @@ export default function EditListPage() {
         {/* Items List */}
         {listData.items.length > 0 && (
           <div className="mb-6 space-y-3">
-              {/* Unpurchased Items */}
-              {unPurchasedItems.map(item => (
-                <div
-                  key={item.id}
-                  className="flex items-start gap-3 p-3 bg-card border border-border rounded-lg hover:bg-muted/50 transition-colors"
-                >
-                  <button
-                    onClick={() => togglePurchased(item.id)}
-                    className="flex-shrink-0 w-6 h-6 rounded border-2 border-primary hover:bg-primary/10 transition-colors mt-0.5"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-foreground">{item.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      Rp {(item.quantity * item.unitPrice).toLocaleString('id-ID')}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {item.quantity} {item.unit} × Rp{' '}
-                      {item.unitPrice.toLocaleString('id-ID')}
-                    </p>
-                  </div>
-                  <div className="flex flex-col items-end gap-2">
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => editItem(item)}
-                        className="h-8 w-8 p-0 text-foreground hover:bg-primary/10"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => deleteItem(item.id)}
-                        className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                    <span className={`text-xs px-2 py-1 rounded ${CATEGORY_COLORS[item.category]?.bg || 'bg-muted'} ${CATEGORY_COLORS[item.category]?.text || 'text-foreground'}`}>
-                      {item.category}
-                    </span>
-                  </div>
+            {/* Unpurchased Items */}
+            {unPurchasedItems.map(item => (
+              <div
+                key={item.id}
+                className="flex items-start gap-3 p-3 bg-card border border-border rounded-lg hover:bg-muted/50 transition-colors"
+              >
+                <button
+                  onClick={() => togglePurchased(item.id)}
+                  className="shrink-0 w-6 h-6 rounded border-2 border-primary hover:bg-primary/10 transition-colors mt-0.5"
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-foreground">{item.name}</p>
+                  <p className="text-sm text-muted-foreground">
+                    Rp {(item.quantity * item.unitPrice).toLocaleString('id-ID')}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {item.quantity} {item.unit} × Rp{' '}
+                    {item.unitPrice.toLocaleString('id-ID')}
+                  </p>
                 </div>
-              ))}
-
-              {/* Purchased Items */}
-              {purchasedItems.length > 0 && (
-                <>
-                  <div className="my-4 border-t border-border pt-4">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase">
-                      Sudah Dibeli
-                    </p>
-                  </div>
-                  {purchasedItems.map(item => (
-                    <div
-                      key={item.id}
-                      className="flex items-start gap-3 p-3 bg-muted/30 border border-border rounded-lg opacity-60"
+                <div className="flex flex-col items-end gap-2">
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => editItem(item)}
+                      className="h-8 w-8 p-0 text-foreground hover:bg-primary/10"
                     >
-                      <button
-                        onClick={() => togglePurchased(item.id)}
-                        className="flex-shrink-0 w-6 h-6 rounded border-2 border-primary bg-primary flex items-center justify-center mt-0.5"
-                      >
-                        <Check className="w-4 h-4 text-primary-foreground" />
-                      </button>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-foreground line-through">
-                          {item.name}
-                        </p>
-                        <p className="text-sm text-muted-foreground line-through">
-                          Rp {(item.quantity * item.unitPrice).toLocaleString('id-ID')}
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-1 line-through">
-                          {item.quantity} {item.unit} × Rp{' '}
-                          {item.unitPrice.toLocaleString('id-ID')}
-                        </p>
-                      </div>
-                      <div className="flex flex-col items-end gap-2">
-                        <div className="flex gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => editItem(item)}
-                            className="h-8 w-8 p-0 text-foreground hover:bg-primary/10"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => deleteItem(item.id)}
-                            className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                        <span className={`text-xs px-2 py-1 rounded ${CATEGORY_COLORS[item.category]?.bg || 'bg-muted'} ${CATEGORY_COLORS[item.category]?.text || 'text-foreground'}`}>
-                          {item.category}
-                        </span>
-                      </div>
+                      <Edit2 className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => deleteItem(item.id)}
+                      className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  <span className={`text-xs px-2 py-1 rounded ${CATEGORY_COLORS[item.category]?.bg || 'bg-muted'} ${CATEGORY_COLORS[item.category]?.text || 'text-foreground'}`}>
+                    {item.category}
+                  </span>
+                </div>
+              </div>
+            ))}
+
+            {/* Purchased Items */}
+            {purchasedItems.length > 0 && (
+              <>
+                <div className="my-4 border-t border-border pt-4">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase">
+                    Sudah Dibeli
+                  </p>
+                </div>
+                {purchasedItems.map(item => (
+                  <div
+                    key={item.id}
+                    className="flex items-start gap-3 p-3 bg-muted/30 border border-border rounded-lg opacity-60"
+                  >
+                    <button
+                      onClick={() => togglePurchased(item.id)}
+                      className="shrink-0 w-6 h-6 rounded border-2 border-primary bg-primary flex items-center justify-center mt-0.5"
+                    >
+                      <Check className="w-4 h-4 text-primary-foreground" />
+                    </button>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-foreground line-through">
+                        {item.name}
+                      </p>
+                      <p className="text-sm text-muted-foreground line-through">
+                        Rp {(item.quantity * item.unitPrice).toLocaleString('id-ID')}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1 line-through">
+                        {item.quantity} {item.unit} × Rp{' '}
+                        {item.unitPrice.toLocaleString('id-ID')}
+                      </p>
                     </div>
-                  ))}
-                </>
-              )}
-            </div>
+                    <div className="flex flex-col items-end gap-2">
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => editItem(item)}
+                          className="h-8 w-8 p-0 text-foreground hover:bg-primary/10"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => deleteItem(item.id)}
+                          className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                      <span className={`text-xs px-2 py-1 rounded ${CATEGORY_COLORS[item.category]?.bg || 'bg-muted'} ${CATEGORY_COLORS[item.category]?.text || 'text-foreground'}`}>
+                        {item.category}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
         )}
 
         {/* Submit Button */}
         {listData.items.length > 0 && (
           <Button
-            onClick={handleSubmit}
+            onClick={() => setShowConfirmModal(true)}
             className="w-full bg-primary hover:bg-primary/90 text-primary-foreground h-12 font-semibold mb-4"
+            disabled={isSubmitting}
           >
-            Kirim Daftar Belanja
+            {isSubmitting ? 'Mengirim...' : 'Kirim Daftar Belanja'}
           </Button>
         )}
 
@@ -633,6 +644,29 @@ export default function EditListPage() {
           </div>
         )}
       </div>
+
+      <Dialog open={showConfirmModal} onOpenChange={setShowConfirmModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Konfirmasi Pengiriman</DialogTitle>
+          </DialogHeader>
+          <p>Apakah Anda yakin ingin mengirim daftar belanja ini?</p>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setShowConfirmModal(false)}>
+              Batal
+            </Button>
+            <Button
+              onClick={() => {
+                setShowConfirmModal(false)
+                handleSubmit()
+              }}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Mengirim...' : 'Ya, Kirim'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </main>
   )
 }

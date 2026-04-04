@@ -13,21 +13,27 @@ export default function NewListPage() {
   const [date, setDate] = useState(new Date().toISOString().split('T')[0])
   const [location, setLocation] = useState('')
   const [errors, setErrors] = useState<{ date?: string; location?: string }>({})
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
+    if (isSubmitting) return
+
+    setIsSubmitting(true)
+
     const newErrors: { date?: string; location?: string } = {}
-    
+
     if (!date) {
       newErrors.date = 'Tanggal harus diisi'
     }
     if (!location.trim()) {
       newErrors.location = 'Lokasi harus diisi'
     }
-    
+
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors)
+      setIsSubmitting(false)
       return
     }
 
@@ -40,9 +46,12 @@ export default function NewListPage() {
       items: [],
       createdAt: new Date().toISOString(),
     }
-    
+
     localStorage.setItem(`list-data-${listId}`, JSON.stringify(listData))
-    router.push(`/list/${listId}`)
+
+    setTimeout(() => {
+      router.push(`/list/${listId}`)
+    }, 1000) // Simulate loading delay
   }
 
   return (
@@ -106,11 +115,12 @@ export default function NewListPage() {
               </div>
 
               {/* Submit Button */}
-              <Button 
+              <Button
                 type="submit"
                 className="w-full bg-primary hover:bg-primary/90 text-primary-foreground h-11 font-semibold"
+                disabled={isSubmitting}
               >
-                Lanjutkan ke Daftar Item
+                {isSubmitting ? 'Loading...' : 'Lanjutkan ke Daftar Item'}
               </Button>
             </form>
           </CardContent>

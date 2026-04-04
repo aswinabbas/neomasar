@@ -35,10 +35,10 @@ export default function HomePage() {
   const formatDate = (dateString: string) => {
     try {
       const date = new Date(dateString)
-      return date.toLocaleDateString('id-ID', { 
-        day: 'numeric', 
-        month: 'long', 
-        year: 'numeric' 
+      return date.toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
       })
     } catch {
       return dateString
@@ -67,7 +67,7 @@ export default function HomePage() {
         {/* Shopping Lists History */}
         <div>
           <h2 className="text-xl font-semibold text-foreground mb-4">Riwayat Belanja</h2>
-          
+
           {lists.length === 0 ? (
             <Card className="border border-border">
               <CardContent className="flex flex-col items-center justify-center py-12">
@@ -79,12 +79,12 @@ export default function HomePage() {
           ) : (
             <div className="space-y-3">
               {lists.map((list) => (
-                <Card 
-                  key={list.id} 
+                <Card
+                  key={list.id}
                   className="border border-border hover:border-primary/50 transition-colors"
                 >
                   <CardContent className="p-4">
-                    <div className="flex items-start justify-between gap-4 mb-3">
+                    <div className="flex items-start justify-between gap-4 -mb-1">
                       <h3 className="font-semibold text-foreground text-lg">
                         {list.location}
                       </h3>
@@ -92,16 +92,21 @@ export default function HomePage() {
                         <p className="text-gray-500 font-semibold">
                           Rp {list.total.toLocaleString('id-ID')}
                         </p>
-                        <p className="text-gray-300 text-sm">
+                        {/* <p className="text-gray-300 text-sm">
                           {list.items} item
-                        </p>
+                        </p> */}
                       </div>
                     </div>
                     <div className="flex items-center justify-between">
                       <p className="text-sm text-muted-foreground">
                         {formatDate(list.date)}
                       </p>
-                      <div className="flex gap-2">
+                      <div className="text-right">
+                        <p className="text-gray-300 text-sm">
+                          {list.items} item
+                        </p>
+                      </div>
+                      {/* <div className="flex gap-2">
                         <Link href={`/list/${list.id}`}>
                           <Button 
                             variant="outline" 
@@ -111,15 +116,15 @@ export default function HomePage() {
                             Lihat
                           </Button>
                         </Link>
-                        <Button 
-                          variant="ghost" 
+                        <Button
+                          variant="ghost"
                           size="sm"
                           onClick={() => deleteList(list.id)}
                           className="text-destructive hover:bg-destructive/10"
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
-                      </div>
+                      </div> */}
                     </div>
                   </CardContent>
                 </Card>
